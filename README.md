@@ -38,14 +38,26 @@
 
 | | |
 |---|---|
-| 🔐 | Register / login (navbar stays minimal until you’re in — we’re not nosy) |
-| 👤 | Student CRUD + details |
-| 📍 | Update student whereabouts |
-| ✅ | Daily attendance |
-| 📊 | Analysis views |
-| 📥 | CSV export for attendance |
-| 🗑️ | Nuke old attendance by “last N days” |
-| 👑 | Admin: user list + toggle admin status |
+| 🏛️ | Public BBAU hostel information pages: fees, updates, and office directory |
+| 📝 | Public hostel registration form saves applications to MongoDB |
+
+The public website is available without a login page. Students can apply at
+`/hostel-registration` (the older `/student-form` path redirects there).
+Applications include student, academic, guardian, contact, address, and
+supporting-document details. Fee amounts shown in the UI are illustrative and
+must be confirmed with the university before payment.
+
+The registration form follows the attached BBAU Hostel Admission Application.
+It collects Aadhaar, health and disciplinary declarations, and supporting
+documents; submitted documents are stored as private MongoDB fields and are
+excluded from default Mongoose query results. File uploads accept PDF or
+common image formats up to 1 MB each. The public submission endpoint allows
+up to 100 successful applications per IP every 15 minutes; failed validation
+or upload attempts do not count toward this limit.
+
+The app does not include user accounts, login, or attendance. Submitted
+applications are stored in the `students` MongoDB collection; application
+fields and uploaded files are excluded from default Mongoose query results.
 
 ---
 

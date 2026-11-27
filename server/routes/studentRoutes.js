@@ -1,21 +1,29 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import {
-  addStudent,
-  deleteStudent,
-  getAllStudents,
-  getStudentById,
-  updateStudentProfile,
-  getStudentByRoomNo,
+  submitStudentDetails,
 } from "../controllers/studentController.js";
-import { protect, admin } from "../middleware/authMiddleware.js";
+import uploadHostelApplicationFiles from "../middleware/hostelApplicationUpload.js";
 
 const router = express.Router();
-router.route("/all").get(protect, getAllStudents);
-router.route("/addStudent").post(protect, admin, addStudent);
+const applicationSubmissionLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message:
+      "Application submission limit reached for this network. Please try again later.",
+  },
+});
+
 router
-  .route("/:id")
-  .get(protect, getStudentById)
-  .delete(protect, admin, deleteStudent)
-  .put(protect, admin, updateStudentProfile);
-router.route("/room/:roomId").get(getStudentByRoomNo);
+  .route("/submit")
+  .post(
+    applicationSubmissionLimit,
+    uploadHostelApplicationFiles,
+    submitStudentDetails
+  );
+
 export default router;

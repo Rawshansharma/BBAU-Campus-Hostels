@@ -1,74 +1,35 @@
 import React from "react";
-import { Container, Nav, Navbar, NavDropdown } from "react-bootstrap";
-import { Route, useHistory } from "react-router-dom";
-import { LinkContainer } from "react-router-bootstrap";
-import SearchBox from "./searchBox";
-import { useDispatch, useSelector } from "react-redux";
-import { logout } from "../actions/userActions";
+import { Link } from "react-router-dom";
+import { Container } from "react-bootstrap";
 
-const Header = () => {
-  const dispatch = useDispatch();
-  const history = useHistory();
-  const userLogin = useSelector((state) => state.userLogin);
-  const { userInfo } = userLogin;
-
-  const logoutHandler = () => {
-    dispatch(logout());
-    history.push("/login");
-  };
-  return (
-    <header>
-      <Navbar bg="dark" variant="dark" expand="lg" collapseOnSelect>
-        <Container>
-          <LinkContainer to="/">
-            <Navbar.Brand>NSD Solutions</Navbar.Brand>
-          </LinkContainer>
-          <Navbar.Toggle aria-controls="basic-navbar-nav" />
-          <Navbar.Collapse id="basic-navbar-nav">
-            {userInfo && (
-              <Route render={({ history }) => <SearchBox history={history} />} />
-            )}
-            <Nav className="ml-auto">
-              {userInfo && (
-                <NavDropdown title="More">
-                  <LinkContainer to="/attendance">
-                    <NavDropdown.Item>Attendance</NavDropdown.Item>
-                  </LinkContainer>
-                  <LinkContainer to="/addStudent">
-                    <NavDropdown.Item>Add Student</NavDropdown.Item>
-                  </LinkContainer>
-                  <LinkContainer to="/analysis">
-                    <NavDropdown.Item>View Analysis</NavDropdown.Item>
-                  </LinkContainer>
-                </NavDropdown>
-              )}
-              {userInfo ? (
-                <NavDropdown title={userInfo.name} id="username">
-                  <LinkContainer to="/profile">
-                    <NavDropdown.Item>Profile</NavDropdown.Item>
-                  </LinkContainer>
-                  {userInfo.isAdmin && (
-                    <LinkContainer to="/userList">
-                      <NavDropdown.Item>Users List</NavDropdown.Item>
-                    </LinkContainer>
-                  )}
-                  <NavDropdown.Item onClick={logoutHandler}>
-                    Logout
-                  </NavDropdown.Item>
-                </NavDropdown>
-              ) : (
-                <LinkContainer to="/login">
-                  <Nav.Link>
-                    <i className="fas fa-user"></i> Sign In
-                  </Nav.Link>
-                </LinkContainer>
-              )}
-            </Nav>
-          </Navbar.Collapse>
-        </Container>
-      </Navbar>
-    </header>
-  );
-};
+const Header = () => (
+  <header className="portal-header">
+    <div className="masthead">
+      <Container fluid className="masthead-inner">
+        <Link to="/" className="university-mark" aria-label="BBAU Hostel home">
+          <span className="mark-monogram">B</span>
+          <span className="mark-caption">BBAU</span>
+        </Link>
+        <div className="masthead-title">
+          <p>Babasaheb Bhimrao Ambedkar University</p>
+          <h1>Hostel&apos;s</h1>
+          <span>Lucknow · Campus Hostel Portal</span>
+        </div>
+        <div className="masthead-spacer" aria-hidden="true" />
+      </Container>
+    </div>
+    <nav className="top-navigation" aria-label="Main navigation">
+      <Container fluid className="top-navigation-inner">
+        <Link to="/">Home</Link>
+        <Link to="/hostel/about">Campus Hostel</Link>
+        <Link to="/hostel/updates">Hostel Updates</Link>
+        <Link to="/hostel/wardens">Functionaries &amp; Warden&apos;s</Link>
+        <Link className="registration-nav-link" to="/hostel-registration">
+          Hostel Registration
+        </Link>
+      </Container>
+    </nav>
+  </header>
+);
 
 export default Header;

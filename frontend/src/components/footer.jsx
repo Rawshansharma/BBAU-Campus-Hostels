@@ -1,14 +1,15 @@
-import React from 'react'
-import { Container, Row, Col } from 'react-bootstrap'
+import React from "react";
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   return (
-    <Container>
-      <Row>
-        <Col className='text-center py-3'>Copyright &copy;NSD Solutions</Col>
-      </Row>
-    </Container>
-  )
-}
+    <footer className="portal-footer">
+      <div className="portal-footer-inner">
+        <span>Babasaheb Bhimrao Ambedkar University · Hostel Portal</span>
+        <Link to="/hostel-registration">Hostel Registration</Link>
+      </div>
+    </footer>
+  );
+};
 
-export default Footer
+export default Footer;

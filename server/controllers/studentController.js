@@ -1,161 +1,297 @@
 import asyncHandler from "express-async-handler";
 import Student from "../models/student.js";
-import Attendance from "../models/attendance.js";
 
-const addStudent = asyncHandler(async (req, res) => {
+const submitStudentDetails = asyncHandler(async (req, res) => {
+  const body =
+    req.body && typeof req.body === "object" && !Array.isArray(req.body)
+      ? req.body
+      : {};
+  const fields = [
+    "academicSession",
+    "aadhaarNumber",
+    "name",
+    "gender",
+    "dateOfBirth",
+    "domicileState",
+    "category",
+    "contact",
+    "email",
+    "motherName",
+    "motherOccupation",
+    "fatherName",
+    "fatherOccupation",
+    "fatherContact",
+    "guardianName",
+    "guardianOccupation",
+    "guardianContact",
+    "course",
+    "semester",
+    "department",
+    "city",
+    "correspondenceAddress",
+    "permanentAddress",
+    "localGuardianName",
+    "localGuardianAddress",
+    "localGuardianContact",
+    "employed",
+    "researchScholar",
+    "disciplinaryAction",
+    "chronicDisease",
+    "distanceToUniversity",
+    "academic12Board",
+    "academic12Year",
+    "academic12Percentage",
+    "applicantSignature",
+    "guardianSignature",
+  ];
+  const optionalFields = [
+    "employmentType",
+    "employerAddress",
+    "appointmentDate",
+    "appointmentDuration",
+    "salary",
+    "disciplinaryDetails",
+    "diseaseDetails",
+    "undergraduateCourse",
+    "undergraduateBoard",
+    "undergraduateYear",
+    "undergraduatePercentage",
+    "postgraduateCourse",
+    "postgraduateBoard",
+    "postgraduateYear",
+    "postgraduatePercentage",
+  ];
+  const allFields = [...fields, ...optionalFields];
+  const details = Object.fromEntries(
+    allFields.map((field) => [
+      field,
+      typeof body[field] === "string" ? body[field].trim() : "",
+    ])
+  );
   const {
+    aadhaarNumber,
     name,
-    address,
+    gender,
+    dateOfBirth,
     category,
-    city,
     contact,
+    email,
     fatherContact,
-    image,
-    roomNo,
-    blockNo,
-    status,
-  } = req.body;
+    guardianContact,
+    localGuardianContact,
+    employed,
+    distanceToUniversity,
+  } = details;
 
-  const studentExist = await Student.findOne({ name: name });
-
-  if (studentExist) {
+  if (fields.some((field) => !details[field])) {
     res.status(400);
-    throw new Error("Student already exists");
+    throw new Error("Please complete all required student details");
   }
+
+  if (employed === "Yes") {
+    const employmentFields = [
+      "employmentType",
+      "employerAddress",
+      "appointmentDate",
+      "appointmentDuration",
+      "salary",
+    ];
+    if (employmentFields.some((field) => !details[field])) {
+      res.status(400);
+      throw new Error("Please complete all employment details");
+    }
+  }
+
+  if (
+    (details.disciplinaryAction === "Yes" && !details.disciplinaryDetails) ||
+    (details.chronicDisease === "Yes" && !details.diseaseDetails)
+  ) {
+    res.status(400);
+    throw new Error("Please complete the conditional declaration details");
+  }
+
+  const maxLengths = {
+    aadhaarNumber: 12,
+    name: 100,
+    gender: 20,
+    dateOfBirth: 10,
+    domicileState: 100,
+    category: 10,
+    contact: 15,
+    email: 254,
+    motherName: 100,
+    motherOccupation: 100,
+    fatherName: 100,
+    fatherOccupation: 100,
+    fatherContact: 15,
+    guardianName: 100,
+    guardianOccupation: 100,
+    guardianContact: 15,
+    course: 120,
+    semester: 20,
+    department: 120,
+    city: 100,
+    correspondenceAddress: 500,
+    permanentAddress: 500,
+    localGuardianName: 100,
+    localGuardianAddress: 500,
+    localGuardianContact: 15,
+    employed: 3,
+    employmentType: 30,
+    employerAddress: 500,
+    appointmentDate: 10,
+    appointmentDuration: 50,
+    salary: 20,
+    researchScholar: 30,
+    disciplinaryAction: 3,
+    disciplinaryDetails: 500,
+    chronicDisease: 3,
+    diseaseDetails: 500,
+    distanceToUniversity: 10,
+    applicantSignature: 100,
+    guardianSignature: 100,
+  };
+  if (
+    Object.entries(maxLengths).some(
+      ([field, maxLength]) => details[field].length > maxLength
+    )
+  ) {
+    res.status(400);
+    throw new Error("One or more student details exceed the allowed length");
+  }
+
+  if (
+    [contact, fatherContact, guardianContact, localGuardianContact].some(
+      (number) => !/^\d{7,15}$/.test(number)
+    )
+  ) {
+    res.status(400);
+    throw new Error("Contact numbers must contain 7 to 15 digits");
+  }
+  if (!/^\d{12}$/.test(aadhaarNumber)) {
+    res.status(400);
+    throw new Error("Aadhaar number must contain exactly 12 digits");
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    res.status(400);
+    throw new Error("Please enter a valid email address");
+  }
+
+  const validCalendarDate = (value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return (
+      Number.isFinite(date.getTime()) &&
+      date.toISOString().slice(0, 10) === value
+    );
+  };
+  if (
+    !validCalendarDate(dateOfBirth) ||
+    new Date(`${dateOfBirth}T00:00:00.000Z`).getTime() > Date.now()
+  ) {
+    res.status(400);
+    throw new Error("Please enter a valid date of birth");
+  }
+
+  if (!["M", "F", "T"].includes(gender)) {
+    res.status(400);
+    throw new Error("Please select a valid gender");
+  }
+  if (!["GEN", "SC", "ST", "PH"].includes(category)) {
+    res.status(400);
+    throw new Error("Please select a valid admission category");
+  }
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(distanceToUniversity)) {
+    res.status(400);
+    throw new Error("Enter the distance to the university in kilometres");
+  }
+  if (!["Yes", "No"].includes(employed)) {
+    res.status(400);
+    throw new Error("Please select whether you are employed");
+  }
+  if (!["No", "JRF", "SRF", "Research Scholar"].includes(details.researchScholar)) {
+    res.status(400);
+    throw new Error("Please select a valid research scholar status");
+  }
+  if (!["Yes", "No"].includes(details.disciplinaryAction)) {
+    res.status(400);
+    throw new Error("Please select a disciplinary action response");
+  }
+  if (!["Yes", "No"].includes(details.chronicDisease)) {
+    res.status(400);
+    throw new Error("Please select a chronic disease response");
+  }
+  if (
+    employed === "Yes" &&
+    (!validCalendarDate(details.appointmentDate) ||
+      !/^\d+(\.\d{1,2})?$/.test(details.salary))
+  ) {
+    res.status(400);
+    throw new Error("Please check the employment date and salary");
+  }
+
+  const fileFields = {
+    applicantPhoto: true,
+    localGuardianPhoto: true,
+    aadhaarCard: true,
+    admissionReceipt: true,
+    lastMarksheet: true,
+  };
+  if (category !== "GEN") fileFields.categoryCertificate = true;
+
+  const files = req.files || {};
+  const missingFiles = Object.keys(fileFields).filter(
+    (field) => !files[field]?.[0]
+  );
+  if (missingFiles.length) {
+    res.status(400);
+    throw new Error("Please attach all required photographs and certificates");
+  }
+
+  const declarations = [
+    "declarationTruth",
+    "declarationMedicalConsent",
+    "declarationRules",
+    "declarationMessSecurity",
+  ];
+  if (declarations.some((declaration) => body[declaration] !== "on")) {
+    res.status(400);
+    throw new Error("Please accept all required declarations");
+  }
+
+  const normalizedAadhaar = aadhaarNumber.replace(/\s/g, "");
+  const existingStudent = await Student.findOne({
+    $or: [{ aadhaarNumber: normalizedAadhaar }, { name, contact }],
+  });
+  if (existingStudent) {
+    res.status(409);
+    throw new Error("An application for this student already exists");
+  }
+
+  const attachments = Object.entries(files).flatMap(([fileName, uploadedFiles]) =>
+    uploadedFiles.map((file) => ({
+      name: fileName,
+      originalName: file.originalname.slice(0, 150),
+      mimeType: file.mimetype,
+      data: file.buffer,
+    }))
+  );
 
   const student = await Student.create({
-    name,
-    address,
-    category,
-    city,
-    contact,
-    fatherContact,
-    image,
-    roomNo,
-    blockNo,
-    status,
+    ...details,
+    aadhaarNumber: normalizedAadhaar,
+    email: email.toLowerCase(),
+    declarationTruth: true,
+    declarationMedicalConsent: true,
+    declarationRules: true,
+    declarationMessSecurity: true,
+    attachments,
   });
 
-  if (student) {
-    res.status(201).json({
-      _id: student._id,
-      name: student.name,
-      address: student.address,
-      category: student.category,
-      city: student.city,
-      contact: student.contact,
-      fatherContact: student.fatherContact,
-      image: student.image,
-      roomNo: student.roomNo,
-      blockNo: student.blockNo,
-      status: student.status,
-    });
-  } else {
-    res.status(400);
-    throw new Error("Invalid Student data");
-  }
-});
-const updateStudentProfile = asyncHandler(async (req, res) => {
-  const student = await Student.findById(req.body._id);
-
-  if (student) {
-    student.name = req.body.name || student.name;
-    student.address = req.body.address || student.address;
-    student.category = req.body.category || student.category;
-    student.city = req.body.city || student.city;
-    student.contact = req.body.contact || student.contact;
-    student.fatherContact = req.body.fatherContact || student.fatherContact;
-    student.image = req.body.image || student.image;
-    student.roomNo = req.body.roomNo || student.roomNo;
-    student.blockNo = req.body.blockNo || student.blockNo;
-    student.status = req.body.status || student.status;
-    const updatedStudent = await student.save();
-
-    res.json({
-      _id: updatedStudent._id,
-      name: updatedStudent.name,
-      address: updatedStudent.address,
-      category: updatedStudent.category,
-      city: updatedStudent.city,
-      contact: updatedStudent.contact,
-      fatherContact: updatedStudent.fatherContact,
-      image: updatedStudent.image,
-      roomNo: updatedStudent.roomNo,
-      blockNo: updatedStudent.blockNo,
-      status: updatedStudent.status,
-    });
-  } else {
-    res.status(404);
-    throw new Error("Student not found");
-  }
-});
-const getAllStudents = asyncHandler(async (req, res) => {
-  const pageSize = 15;
-  const page = Number(req.query.pageNumber) || 1;
-
-  const keyword = req.query.keyword
-    ? {
-        name: {
-          $regex: req.query.keyword,
-          $options: "i",
-        },
-      }
-    : {};
-
-  const count = await Student.countDocuments({ ...keyword });
-  const students = await Student.find({ ...keyword })
-    .limit(pageSize)
-    .skip(pageSize * (page - 1));
-  if (students && students.length != 0) {
-    res.json({ students, page, pages: Math.ceil(count / pageSize) });
-  } else {
-    res.status(404);
-    throw new Error("No Students Found");
-  }
-});
-
-const deleteStudent = asyncHandler(async (req, res) => {
-  const student = await Student.findById(req.params.id);
-
-  if (student) {
-    await student.remove();
-    res.json({ message: "Student removed" });
-  } else {
-    res.status(404);
-    throw new Error("Student not found");
-  }
-});
-const getStudentById = asyncHandler(async (req, res) => {
-  const student = await Student.findById(req.params.id);
-  if (student) {
-    res.json(student);
-  } else {
-    res.status(404);
-    throw new Error("Students not found");
-  }
-});
-
-const getStudentByRoomNo = asyncHandler(async (req, res) => {
-  const attendance = await Attendance.findOne({
-    date: Date().toString().substring(0, 15),
-    roomNo: { $in: [req.params.roomId] },
+  res.status(201).json({
+    message: "Hostel application submitted successfully",
+    applicationReference: `BBAU-${student._id.toString().slice(-8).toUpperCase()}`,
   });
-  const students = await Student.find({ roomNo: req.params.roomId });
-  if (students) {
-    attendance
-      ? res.json({ students: students, attendance: attendance })
-      : res.json({ students: students });
-  } else {
-    res.status(404);
-    throw new Error("Students not found");
-  }
 });
 
-export {
-  addStudent,
-  updateStudentProfile,
-  getAllStudents,
-  deleteStudent,
-  getStudentById,
-  getStudentByRoomNo,
-};
+export { submitStudentDetails };
